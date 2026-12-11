@@ -29,16 +29,18 @@ const fail=m=>box.innerHTML='<div class="card"><p id="err">'+E(m)+'</p></div>';
 if(!/^[A-Za-z0-9_-]{40,64}$/.test(t))return fail('Lien invalide. Vérifiez le lien reçu par e-mail ou SMS.');
 fetch(FN+'?t='+encodeURIComponent(t)).then(r=>r.json()).then(j=>{
  if(j.error)return fail(j.error);
- document.getElementById('t').textContent='Devis n° '+j.num;
- if(j.status==='signed'){box.innerHTML='<div class="card ok"><p><b>Ce devis est déjà signé.</b></p><p class="mut">Signé par '+E(j.signer)+' le '+E(fdt(j.signed_at))+'.</p></div>';return}
+ const PV=(j.recap&&j.recap.kind==='reception')||j.kind==='reception',DOC=PV?'le procès-verbal':'le devis et ses conditions générales',DOC1=PV?'Procès-verbal':'Devis';
+ if(PV)document.title='Signature du procès-verbal de réception · Aurora Solutions';
+ document.getElementById('t').textContent=PV?'Procès-verbal de réception':'Devis n° '+j.num;
+ if(j.status==='signed'){box.innerHTML='<div class="card ok"><p><b>'+(PV?'Ce procès-verbal':'Ce devis')+' est déjà signé.</b></p><p class="mut">Signé par '+E(j.signer)+' le '+E(fdt(j.signed_at))+'.</p></div>';return}
  const R=j.recap||{},rw=(l,v,s)=>v?`<div class="row${s?' strong':''}"><span>${l}</span><b>${E(v)}</b></div>`:'';
- box.innerHTML=`<div class="card"><p><b>Récapitulatif de ce que vous signez</b></p>${rw('Client',j.client)}${rw('Objet',j.objet)}${rw('Date du devis',R.date)}${rw('Montant HT',R.ht)}${rw('TVA',R.tva)}${rw('Total TTC',R.ttc||j.montant,1)}${R.acompte?rw('Acompte à la signature',R.acompte+' soit '+R.acompteTTC+' TTC',1)+rw('Reste à régler',R.reste+' TTC'):''}${rw('Paiement',R.paiement)}${rw('Début des travaux',R.debut)}${rw('Durée estimée',R.duree)}${rw('Offre valable jusqu’au',R.validite)}<p class="mut">Après signature, ${j.has_mail?'vous recevez le devis signé par e-mail':'le devis signé est transmis à Aurora Solutions'}. Vous disposez d’un droit de rétractation de 14 jours.</p></div>
- <div class="card"><p><b>1. Lisez le devis et ses conditions générales</b></p>${(j.pages&&j.pages.length)?`<div class="zbar"><button type="button" class="z" data-z="-">−</button><span id="zl">100 %</span><button type="button" class="z" data-z="+">+</button><span class="mut" id="zh">Deux doigts pour zoomer</span></div><div class="pv" id="pv"><div id="pz">${j.pages.map((u,i)=>`<img src="${E(u)}" alt="Page ${i+1}" loading="lazy">`).join('')}</div></div>`:`<iframe src="${E(j.pdf)}" title="Devis"></iframe>`}<p><a class="btn" href="${E(j.pdf)}" target="_blank" rel="noopener">Ouvrir le devis en PDF</a></p></div>
+ box.innerHTML=(PV?`<div class="card"><p><b>Ce que vous signez</b></p>${rw('Client',j.client)}${rw('Document',j.objet)}<p class="mut">Après signature, ${j.has_mail?'vous recevez le procès-verbal signé par e-mail':'le procès-verbal signé est transmis à Aurora Solutions'}.</p></div>`:`<div class="card"><p><b>Récapitulatif de ce que vous signez</b></p>${rw('Client',j.client)}${rw('Objet',j.objet)}${rw('Date du devis',R.date)}${rw('Montant HT',R.ht)}${rw('TVA',R.tva)}${rw('Total TTC',R.ttc||j.montant,1)}${R.acompte?rw('Acompte à la signature',R.acompte+' soit '+R.acompteTTC+' TTC',1)+rw('Reste à régler',R.reste+' TTC'):''}${rw('Paiement',R.paiement)}${rw('Début des travaux',R.debut)}${rw('Durée estimée',R.duree)}${rw('Offre valable jusqu’au',R.validite)}<p class="mut">Après signature, ${j.has_mail?'vous recevez le devis signé par e-mail':'le devis signé est transmis à Aurora Solutions'}. Vous disposez d’un droit de rétractation de 14 jours.</p></div>`)+`
+ <div class="card"><p><b>1. Lisez ${DOC}</b></p>${(j.pages&&j.pages.length)?`<div class="zbar"><button type="button" class="z" data-z="-">−</button><span id="zl">100 %</span><button type="button" class="z" data-z="+">+</button><span class="mut" id="zh">Deux doigts pour zoomer</span></div><div class="pv" id="pv"><div id="pz">${j.pages.map((u,i)=>`<img src="${E(u)}" alt="Page ${i+1}" loading="lazy">`).join('')}</div></div>`:`<iframe src="${E(j.pdf)}" title="Devis"></iframe>`}<p><a class="btn" href="${E(j.pdf)}" target="_blank" rel="noopener">Ouvrir ${PV?'le procès-verbal':'le devis'} en PDF</a></p></div>
  <div class="card"><p><b>2. Signez</b></p>
  <label for="n">Vos nom et prénom</label><input type="text" id="n" autocomplete="name" maxlength="80">
  <label>Votre signature</label><canvas id="c"></canvas><button type="button" class="l" id="clr">Effacer la signature</button>
- <label class="ck"><input type="checkbox" id="a"> <span>Bon pour accord. J'accepte le devis n° ${E(j.num)} et ses conditions générales de vente, et je reconnais avoir été informé(e) de mon droit de rétractation de 14 jours.</span></label>
- <p id="rd" class="rd">Faites défiler le devis et ses conditions générales jusqu’en bas avant de pouvoir signer.</p><p id="err"></p><button type="button" class="p" id="s" disabled>Signer le devis</button>
+ <label class="ck"><input type="checkbox" id="a"> <span>${PV?'Bon pour réception. Je prononce la réception des travaux décrits dans ce procès-verbal, avec les réserves qui y sont indiquées le cas échéant.':'Bon pour accord. J’accepte le devis n° '+E(j.num)+' et ses conditions générales de vente, et je reconnais avoir été informé(e) de mon droit de rétractation de 14 jours.'}</span></label>
+ <p id="rd" class="rd">Faites défiler ${DOC} jusqu’en bas avant de pouvoir signer.</p><p id="err"></p><button type="button" class="p" id="s" disabled>Signer ${PV?'le procès-verbal':'le devis'}</button>
  <p class="mut">Votre nom, la date, l'heure et l'adresse IP de votre connexion sont enregistrés comme preuve de signature.</p></div>`;
  if(matchMedia('(pointer:fine)').matches){const h=document.getElementById('zh');if(h)h.textContent='Ctrl + molette pour zoomer'}
  let zf=1;const pz=document.getElementById('pz'),pv=document.getElementById('pv'),zl=document.getElementById('zl');
@@ -54,8 +56,8 @@ fetch(FN+'?t='+encodeURIComponent(t)).then(r=>r.json()).then(j=>{
   let lastTap=0;pv.addEventListener('click',e=>{const n=Date.now();if(n-lastTap<300){const r=pv.getBoundingClientRect();setZ(zf>1.2?1:2,e.clientX-r.left,e.clientY-r.top)}lastTap=n});
  }
  let lu=!document.getElementById('pv');const sb=document.getElementById('s'),rd=document.getElementById('rd'),ak=document.getElementById('a');
- const setLu=()=>{lu=true;sb.disabled=false;ak.disabled=false;rd.textContent='Devis et conditions générales lus jusqu’au bout. Vous pouvez signer.';rd.classList.add('okr')};
- if(lu){rd.remove();sb.disabled=false}else{ak.disabled=true;const ims=[...pz.querySelectorAll('img')];ims.forEach(i=>{i.loading='eager'});const prets=()=>ims.every(i=>i.complete&&i.naturalHeight>0);let bouge=false;const chk=()=>{if(lu||!prets())return;if(pv.scrollHeight<=pv.clientHeight+4){setLu();return}if(bouge&&pv.scrollTop+pv.clientHeight>=pv.scrollHeight-24)setLu()};pv.addEventListener('scroll',()=>{bouge=true;chk()},{passive:true});ims.forEach(i=>i.addEventListener('load',chk))}
+ const setLu=()=>{lu=true;sb.disabled=false;ak.disabled=false;rd.textContent=(PV?'Procès-verbal lu':'Devis et conditions générales lus')+' jusqu’au bout. Vous pouvez signer.';rd.classList.add('okr')};
+ if(lu){rd.remove();sb.disabled=false}else{ak.disabled=true;const chk=()=>{if(!lu&&pv.scrollTop+pv.clientHeight>=pv.scrollHeight-24)setLu()};pv.addEventListener('scroll',chk,{passive:true});pz.querySelectorAll('img').forEach(i=>i.addEventListener('load',chk))}
  const c=document.getElementById('c'),x=c.getContext('2d');let drawn=false,down=false,last=null;
  const fit=()=>{const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;x.scale(d,d);x.lineWidth=2.2;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#182d53';drawn=false};fit();
  const pt=e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
@@ -65,12 +67,12 @@ fetch(FN+'?t='+encodeURIComponent(t)).then(r=>r.json()).then(j=>{
  document.getElementById('clr').onclick=()=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);fit()};
  const err=m=>document.getElementById('err').textContent=m;
  document.getElementById('s').onclick=async ev=>{const b=ev.target,name=document.getElementById('n').value.trim();
-  if(!lu)return err('Faites défiler le devis et ses conditions générales jusqu’en bas avant de signer.');if(name.length<3)return err('Indiquez vos nom et prénom.');if(!drawn)return err('Signez dans le cadre.');if(!document.getElementById('a').checked)return err('Cochez la case « Bon pour accord ».');
+  if(!lu)return err('Faites défiler '+DOC+' jusqu’en bas avant de signer.');if(name.length<3)return err('Indiquez vos nom et prénom.');if(!drawn)return err('Signez dans le cadre.');if(!document.getElementById('a').checked)return err(PV?'Cochez la case « Bon pour réception ».':'Cochez la case « Bon pour accord ».');
   err('');b.disabled=true;b.textContent='Enregistrement…';
   try{const r=await fetch(FN,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({t,name,accept:true,png:c.toDataURL('image/png')})});const k=await r.json();
    if(!r.ok||!k.ok)throw new Error(k.error||'Erreur');
-   box.innerHTML='<div class="card ok"><p><b>Merci, votre devis est signé.</b></p><p class="mut">Signé par '+E(name)+' le '+E(fdt(k.signed_at))+'. '+(k.mailed?'Vous allez recevoir le devis signé par e-mail dans quelques minutes. ':'')+'Nous revenons vers vous très vite pour la suite.</p></div>';
-  }catch(e){b.disabled=false;b.textContent='Signer le devis';err(e.message)}};
+   box.innerHTML='<div class="card ok"><p><b>Merci, '+(PV?'le procès-verbal':'votre devis')+' est signé.</b></p><p class="mut">Signé par '+E(name)+' le '+E(fdt(k.signed_at))+'. '+(k.mailed?'Vous allez recevoir '+(PV?'le procès-verbal':'le devis')+' signé par e-mail dans quelques minutes. ':'')+'Nous revenons vers vous très vite pour la suite.</p></div>';
+  }catch(e){b.disabled=false;b.textContent=PV?'Signer le procès-verbal':'Signer le devis';err(e.message)}};
 }).catch(()=>fail('Connexion impossible. Réessayez dans un instant.'));
 })();
 </script>
