@@ -55,7 +55,7 @@ fetch(FN+'?t='+encodeURIComponent(t)).then(r=>r.json()).then(j=>{
  }
  let lu=!document.getElementById('pv');const sb=document.getElementById('s'),rd=document.getElementById('rd'),ak=document.getElementById('a');
  const setLu=()=>{lu=true;sb.disabled=false;ak.disabled=false;rd.textContent='Devis et conditions générales lus jusqu’au bout. Vous pouvez signer.';rd.classList.add('okr')};
- if(lu){rd.remove();sb.disabled=false}else{ak.disabled=true;const chk=()=>{if(!lu&&pv.scrollTop+pv.clientHeight>=pv.scrollHeight-24)setLu()};pv.addEventListener('scroll',chk,{passive:true});pz.querySelectorAll('img').forEach(i=>i.addEventListener('load',chk))}
+ if(lu){rd.remove();sb.disabled=false}else{ak.disabled=true;const ims=[...pz.querySelectorAll('img')];ims.forEach(i=>{i.loading='eager'});const prets=()=>ims.every(i=>i.complete&&i.naturalHeight>0);let bouge=false;const chk=()=>{if(lu||!prets())return;if(pv.scrollHeight<=pv.clientHeight+4){setLu();return}if(bouge&&pv.scrollTop+pv.clientHeight>=pv.scrollHeight-24)setLu()};pv.addEventListener('scroll',()=>{bouge=true;chk()},{passive:true});ims.forEach(i=>i.addEventListener('load',chk))}
  const c=document.getElementById('c'),x=c.getContext('2d');let drawn=false,down=false,last=null;
  const fit=()=>{const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;x.scale(d,d);x.lineWidth=2.2;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#182d53';drawn=false};fit();
  const pt=e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
