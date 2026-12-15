@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://pizfosqeoaowvkmwiyce.supabase.co; form-action 'none'; base-uri 'none';">
+<title>Aurora Plans · Autoriser Claude</title>
+<style>
+body{margin:0;font-family:-apple-system,Segoe UI,Arial,sans-serif;background:#f3f5f8;color:#16233a;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.box{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:26px;max-width:380px;width:calc(100% - 40px)}
+h1{font-size:20px;margin:0 0 6px}p{font-size:14px;line-height:1.5;color:#3d4a5f}
+label{display:block;font-size:13px;margin:12px 0 4px;color:#5b6577}input{width:100%;box-sizing:border-box;padding:11px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
+button{width:100%;padding:12px;border-radius:8px;border:0;font-size:15px;margin-top:14px;cursor:pointer}
+.go{background:#16233a;color:#fff}.no{background:#fff;color:#16233a;border:1px solid #cfd6e0}
+.err{color:#b42318;font-size:14px;min-height:18px;margin-top:10px}.host{font-weight:600}
+</style></head><body>
+<div class="box">
+ <h1>Autoriser Claude</h1>
+ <p><span class="host" id="host">…</span> demande à accéder à <b>Aurora Plans</b> : clients, catalogue, devis (brouillons, aperçus, envois que tu valides) et leur suivi.</p>
+ <p>Connecte-toi avec ton compte Aurora pour accepter.</p>
+ <form id="f" onsubmit="return false">
+  <label for="e">E-mail</label><input id="e" type="email" autocomplete="username" required>
+  <label for="p">Mot de passe</label><input id="p" type="password" autocomplete="current-password" required>
+  <button class="go" id="ok" type="submit">Se connecter et autoriser</button>
+  <button class="no" id="no" type="button">Refuser</button>
+ </form>
+ <div class="err" id="warn"></div><div class="err" id="err"></div>
+</div>
+<script>
+(()=>{
+ // Pas dans un cadre : la page de connexion ne s'affiche que seule (anti-détournement de clic).
+ if(window.top!==window.self){document.body.innerHTML='';try{window.top.location=location.href}catch(e){}return}
+ const SB='https://pizfosqeoaowvkmwiyce.supabase.co',KEY='sb_publishable_dO8kWd_IrHqXPwMHBknAqg_BOMUwG05',FN=SB+'/functions/v1/mcp/authorize/';
+ const r=new URLSearchParams(location.hash.slice(1)).get('r')||'';
+ history.replaceState(null,'',location.pathname);
+ const $=id=>document.getElementById(id),err=t=>{$('err').textContent=t},lock=v=>{$('ok').disabled=$('no').disabled=v};
+ lock(true);
+ if(!/^[A-Za-z0-9_-]{40,60}$/.test(r)){err('Lien de connexion invalide ou expiré. Recommence depuis Claude.');return}
+ const post=async(what,b)=>{const x=await fetch(FN+what,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({r},b))});return {st:x.status,j:await x.json().catch(()=>({}))}};
+ // Qui demande l'accès : c'est le serveur qui le dit (jamais l'adresse de la page).
+ post('info',{}).then(({j})=>{
+  if(!j.host){err(j.error||'Demande expirée : recommence depuis Claude.');return}
+  $('host').textContent=j.label||j.host;
+  if(j.local)$('warn').textContent='Attention : le retour se fait vers un programme de cet ordinateur. N’accepte que si tu viens de lancer Claude Code toi-même.';
+  else if(j.host!=='claude.ai')$('warn').textContent='Attention : ce n’est pas Claude. N’accepte pas si tu ne sais pas d’où vient ce lien.';
+  lock(false)}).catch(()=>err('Réseau indisponible, réessaie.'));
+ const go=async b=>{const {j}=await post('complete',b);
+  if(j.redirect&&/^(https:\/\/claude\.ai\/api\/mcp\/auth_callback|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/callback)\?/.test(j.redirect)){if(j.error)err(j.error);setTimeout(()=>location.replace(j.redirect),j.error?1500:0);return}
+  err(j.error||'Connexion impossible, réessaie.')};
+ $('no').onclick=()=>{lock(true);go({deny:true}).catch(()=>err('Réseau indisponible.'))};
+ $('f').addEventListener('submit',async ev=>{ev.preventDefault();err('');lock(true);let tok='';
+  try{const a=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({email:$('e').value.trim(),password:$('p').value})});
+   const j=await a.json().catch(()=>({}));$('p').value='';
+   if(!a.ok||!j.access_token){err('E-mail ou mot de passe incorrect.');lock(false);return}
+   tok=j.access_token;await go({access_token:tok});
+  }catch(e){err('Réseau indisponible, réessaie.');lock(false)}
+  finally{if(tok){try{fetch(SB+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:KEY,authorization:'Bearer '+tok},keepalive:true})}catch(e){}}}
+ });
+})();
+</script>
+</body></html>
