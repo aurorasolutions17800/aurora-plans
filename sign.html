@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Sy05lTNvteTCdLxdPQrcjhxcULPCOLNsEpk1HUZLVyw='; style-src 'sha256-SQ+sWbXeR7OzBFjN3MsAbFUvNbki+D69sj84jijwWx4='; img-src https://pizfosqeoaowvkmwiyce.supabase.co data: blob:; connect-src https://pizfosqeoaowvkmwiyce.supabase.co; frame-src https://pizfosqeoaowvkmwiyce.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Signature du devis · Aurora Solutions</title>
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Rh4Xy3Pbhqz8XcjAQOzeHlvraVBdvN6RcqOfwZxcJvc='; style-src 'sha256-UtjL/Vqb4pRMgbSpkCBW/ipQme4XjxqFPwJS51KSjqA='; img-src https://pizfosqeoaowvkmwiyce.supabase.co data: blob:; connect-src https://pizfosqeoaowvkmwiyce.supabase.co; frame-src https://pizfosqeoaowvkmwiyce.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Signature du devis · Aurora Solutions</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f4f7;color:#182d53;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
@@ -12,6 +12,7 @@ a.btn{background:#eef2f8;color:#182d53}button.p{background:#182d53;color:#fff;wi
 button.l{background:none;color:#5d6b82;padding:6px 0;font-size:14px}
 label{display:block;font-weight:600;margin:12px 0 6px}input[type=text]{width:100%;padding:12px;font-size:16px;border:1px solid #c9d3e3;border-radius:8px}
 canvas{width:100%;height:180px;border:1px dashed #9fb0c8;border-radius:8px;background:#fff;touch-action:none;display:block}
+#clr{margin-top:16px}
 .ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px}.ck input{width:22px;height:22px;flex:none;margin-top:1px}
 #err{color:#b3261e;font-weight:600;min-height:1.2em}.rd{color:#b3261e;font-weight:600;background:#fdecea;border:1px solid #f5c2bd;border-radius:8px;padding:10px 12px;margin:10px 0}.rd.okr{color:#1a7f37;background:#e8f6ec;border-color:#b9e2c4}.pvend{display:none;text-align:center;color:#b3261e;font-weight:600;font-size:14px;margin:6px 0 0}.ok{background:#e8f6ec;border-color:#b9e2c4}
 .exp{background:#fdecea;border:1px solid #f5c2bd;color:#8c1d18;border-radius:12px;padding:14px 16px;margin-top:14px}.exp b{display:block;font-size:17px;margin-bottom:4px}.late{background:#fff4e5;border:1px solid #f3c98b;color:#7a4300;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:15px}.me{background:#e8f1ff;border:1px solid #b8d2f7;color:#174a8c;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:14px}.info{font-size:12.5px;color:#6b7686;margin-top:18px;line-height:1.45}
@@ -31,7 +32,7 @@ const box=document.getElementById('box'),E=s=>String(s??'').replace(/[&<>"']/g,c
 const fdt=s=>new Date(s).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'});
 const fail=m=>box.innerHTML='<div class="card"><p id="err">'+E(m)+'</p></div>';
 if(!/^[A-Za-z0-9_-]{40,64}$/.test(t))return fail('Lien invalide. Vérifiez le lien reçu par e-mail ou SMS.');
-fetch(FN+'?t='+encodeURIComponent(t),{headers:AUTH}).then(r=>r.json()).then(j=>{
+fetch(FN+'?t='+encodeURIComponent(t),{headers:AUTH}).then(r=>r.json().catch(()=>({error:'Le service est momentanément indisponible. Réessayez dans un instant.'}))).then(j=>{
  if(j.error)return fail(j.error);
  const PV=(j.recap&&j.recap.kind==='reception')||j.kind==='reception',DOC=PV?'le procès-verbal':'le devis et ses conditions générales',DOC1=PV?'Procès-verbal':'Devis';
  if(PV)document.title='Signature du procès-verbal de réception · Aurora Solutions';
@@ -69,20 +70,26 @@ fetch(FN+'?t='+encodeURIComponent(t),{headers:AUTH}).then(r=>r.json()).then(j=>{
  {const pl=document.getElementById('pdfl');if(pl)pl.addEventListener('click',()=>ev({ev:'pdf'},true))}
  if(!PV){let acc=0,t0=Date.now();const vis=()=>document.visibilityState==='visible';const flush=k=>{if(vis())acc+=Date.now()-t0;t0=Date.now();if(acc>=1000){ev({ev:'read',ms:Math.min(20000,acc)},k);acc=0}};setInterval(()=>flush(false),15000);document.addEventListener('visibilitychange',()=>{if(!vis()){acc+=Date.now()-t0;t0=Date.now();if(acc>=1000){ev({ev:'read',ms:Math.min(20000,acc)},true);acc=0}}else t0=Date.now()});addEventListener('pagehide',()=>flush(true))}
  const c=document.getElementById('c'),x=c.getContext('2d');let drawn=false,down=false,last=null;
- const fit=()=>{const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;x.scale(d,d);x.lineWidth=2.2;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#182d53';drawn=false};fit();
- const pt=e=>{const r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
- c.addEventListener('pointerdown',e=>{down=true;last=pt(e);c.setPointerCapture(e.pointerId)});
- c.addEventListener('pointermove',e=>{if(!down)return;const p=pt(e);x.beginPath();x.moveTo(last.x,last.y);x.lineTo(p.x,p.y);x.stroke();last=p;drawn=true});
+ /* v83 : chaque trait est gardé dans un repère fixe (px du cadre, origine en haut à gauche), borné au cadre au moment du tracé. À chaque changement de taille (rotation, zoom), tout est redessiné avec une seule échelle pour x et y (proportions gardées), jamais agrandie, réduite juste ce qu'il faut pour que tous les traits tiennent en largeur ET en hauteur : rien ne sort du cadre ni de l'image envoyée */
+ const SK=[],M=1.5;let kc=1,w0=0,h0=0,d0=0;
+ const fit=()=>{const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);w0=r.width;h0=r.height;d0=d;x.setTransform(1,0,0,1,0,0);x.scale(c.width/Math.max(r.width,1),c.height/Math.max(r.height,1));x.lineWidth=2.2;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#182d53';drawn=false};
+ const scl=()=>{const r=c.getBoundingClientRect();let mx=0,my=0;SK.forEach(t=>t.forEach(q=>{if(q.x>mx)mx=q.x;if(q.y>my)my=q.y}));return Math.min(1,(r.width-M)/Math.max(mx,1e-6),(r.height-M)/Math.max(my,1e-6))};
+ const redraw=()=>{kc=SK.length?Math.max(scl(),1e-3):1;let ok=false;SK.forEach(t=>{x.beginPath();t.forEach((q,n)=>{n?x.lineTo(q.x*kc,q.y*kc):x.moveTo(q.x*kc,q.y*kc)});if(t.length===1)x.lineTo(t[0].x*kc+0.1,t[0].y*kc);else ok=true;x.stroke()});drawn=ok};
+ const refit=f=>{const r=c.getBoundingClientRect();if(!r.width||!r.height)return;if(!f&&Math.abs(r.width-w0)<0.5&&Math.abs(r.height-h0)<0.5&&(window.devicePixelRatio||1)===d0)return;fit();redraw()};fit();
+ addEventListener('resize',()=>setTimeout(refit,120));addEventListener('orientationchange',()=>setTimeout(refit,300));if(window.ResizeObserver)new ResizeObserver(()=>refit()).observe(c);
+ const pt=e=>{const r=c.getBoundingClientRect();return{x:Math.min(Math.max(e.clientX-r.left,M),r.width-M),y:Math.min(Math.max(e.clientY-r.top,M),r.height-M)}};
+ c.addEventListener('pointerdown',e=>{refit();down=true;last=pt(e);SK.push([{x:last.x/kc,y:last.y/kc}]);c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!down)return;const p=pt(e);x.beginPath();x.moveTo(last.x,last.y);x.lineTo(p.x,p.y);x.stroke();last=p;drawn=true;if(SK.length)SK[SK.length-1].push({x:p.x/kc,y:p.y/kc})});
  ['pointerup','pointercancel'].forEach(k=>c.addEventListener(k,()=>down=false));
- document.getElementById('clr').onclick=()=>{x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);fit()};
+ document.getElementById('clr').onclick=()=>{SK.length=0;kc=1;fit()};
  const err=m=>document.getElementById('err').textContent=m;
  document.getElementById('s').onclick=async ev=>{const b=ev.target,name=document.getElementById('n').value.trim();
   if(!lu)return err('Faites défiler '+DOC+' jusqu’en bas avant de signer.');if(name.length<3)return err('Indiquez vos nom et prénom.');if(!drawn)return err('Signez dans le cadre.');if(!document.getElementById('a').checked)return err(PV?'Cochez la case « Bon pour réception ».':'Cochez la case « Bon pour accord ».');
-  err('');b.disabled=true;b.textContent='Enregistrement…';
-  try{const r=await fetch(FN,{method:'POST',headers:Object.assign({'content-type':'application/json'},AUTH),body:JSON.stringify({t,name,accept:true,png:c.toDataURL('image/png')})});const k=await r.json();
-   if(!r.ok||!k.ok)throw new Error(k.error||'Erreur');
+  refit(true);err('');b.disabled=true;b.textContent='Enregistrement…';
+  try{const r=await fetch(FN,{method:'POST',headers:Object.assign({'content-type':'application/json'},AUTH),body:JSON.stringify({t,name,accept:true,png:c.toDataURL('image/png')})});const k=await r.json().catch(()=>({}));
+   if(!r.ok||!k.ok)throw new Error(k.error||'La signature n’a pas pu être enregistrée. Réessayez dans un instant.');
    box.innerHTML='<div class="card ok"><p><b>Merci, '+(PV?'le procès-verbal':'votre devis')+' est signé.</b></p><p class="mut">Signé par '+E(name)+' le '+E(fdt(k.signed_at))+'. '+(k.late?'Signé après la date de validité : nous vous confirmerons le montant avant les travaux. ':'')+(k.mailed?'Vous allez recevoir '+(PV?'le procès-verbal':'le devis')+' signé par e-mail dans quelques minutes. ':'')+'Nous revenons vers vous très vite pour la suite.</p></div>';
-  }catch(e){b.disabled=false;b.textContent=PV?'Signer le procès-verbal':'Signer le devis';err(e.message)}};
+  }catch(e){b.disabled=false;b.textContent=PV?'Signer le procès-verbal':'Signer le devis';err(e instanceof TypeError?'Connexion impossible. Vérifiez votre réseau et réessayez.':e.message)}};
 }).catch(()=>fail('Connexion impossible. Réessayez dans un instant.'));
 })();
 </script>
