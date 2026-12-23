@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7RY6P5Gz88BzB9qRsvMR7/z2suF6bEw0Z4g87KTUuns='; style-src 'sha256-KE7q+TMGjnzubsL48hFnwC0ehZT66mXixxy2L3nAgao='; img-src https://pizfosqeoaowvkmwiyce.supabase.co data: blob:; connect-src https://pizfosqeoaowvkmwiyce.supabase.co; frame-src https://pizfosqeoaowvkmwiyce.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Signature du devis · Aurora Solutions</title>
+<html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DAzbYvDLi1EoyqmnuO5R0opYniwp9CSdvcsE7az/veE='; style-src 'sha256-KE7q+TMGjnzubsL48hFnwC0ehZT66mXixxy2L3nAgao='; img-src https://pizfosqeoaowvkmwiyce.supabase.co data: blob:; connect-src https://pizfosqeoaowvkmwiyce.supabase.co; frame-src https://pizfosqeoaowvkmwiyce.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Signature du devis · Aurora Solutions</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f4f7;color:#182d53;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
@@ -32,6 +32,18 @@ const ev=(o,keep)=>{try{fetch(FN,{method:'POST',keepalive:!!keep,headers:Object.
 const box=document.getElementById('box'),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const fdt=s=>new Date(s).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'});
 const fail=m=>box.innerHTML='<div class="card"><p id="err">'+E(m)+'</p></div>';
+/* v97 : page « Vérifier un devis » (#verifier, ou #v=numéro.code depuis le carré du certificat) */
+const HV=location.hash.slice(1);
+if(!t&&(HV==='verifier'||HV.startsWith('v='))){document.title='Vérifier un devis · Aurora Solutions';document.getElementById('t').textContent='Vérifier un devis';
+ let vn='',vc='';try{const d=decodeURIComponent(HV.slice(2)),i=d.lastIndexOf('.');if(HV[0]==='v'&&HV[1]==='='&&i>0){vn=d.slice(0,i);vc=d.slice(i+1)}}catch(e){}
+ box.innerHTML='<form class="card" id="vf"><p class="mut">Le numéro et le code sont en bas de chaque page du devis signé.</p><label for="vn">Numéro du devis</label><input type="text" id="vn" autocomplete="off" autocapitalize="characters" maxlength="20" placeholder="D20260001"><label for="vc">Code de vérification</label><input type="text" id="vc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX"><p id="err"></p><button class="p" id="vb">Vérifier</button></form><div id="vr" aria-live="polite"></div>';
+ const n=document.getElementById('vn'),c=document.getElementById('vc'),r=document.getElementById('vr'),er=document.getElementById('err'),b=document.getElementById('vb');n.value=vn.slice(0,20);c.value=vc.slice(0,12);
+ const go=async()=>{er.textContent='';r.innerHTML='';b.disabled=true;b.textContent='Vérification…';
+  try{const q=await fetch(FN,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({verif:{n:n.value,c:c.value}})}),k=await q.json().catch(()=>({}));
+   if(!q.ok||typeof k.verif!=='boolean')throw new Error(k.error||'Vérification indisponible. Réessayez dans un instant.');
+   r.innerHTML=k.verif?'<div class="card '+(k.annule?'':'ok')+'"><p><b>'+(k.annule?'Devis signé, puis annulé ou remplacé':'Devis authentique')+'</b></p><p>N° '+E(k.num)+'<br>Signé le '+E(fdt(k.signed_at))+'<br><b>'+E(k.montant)+'</b>'+(k.option?', '+E(k.option):'')+'</p><p class="mut">Un autre montant sur le papier ? Le document a été modifié.</p></div>':'<div class="exp"><b>Code inconnu</b>Aucun devis signé chez Aurora Solutions ne porte ce numéro avec ce code. Vérifiez la saisie. Les devis signés avant la mise en place du code n’en ont pas : contactez-nous.</div>';
+  }catch(e){er.textContent=e instanceof TypeError?'Connexion impossible. Vérifiez votre réseau et réessayez.':e.message}b.disabled=false;b.textContent='Vérifier'};
+ document.getElementById('vf').addEventListener('submit',e=>{e.preventDefault();go()});if(vn&&vc)go();return}
 if(!/^[A-Za-z0-9_-]{40,64}$/.test(t))return fail('Lien invalide. Vérifiez le lien reçu par e-mail ou SMS.');
 fetch(FN+'?t='+encodeURIComponent(t),{headers:AUTH}).then(r=>r.json().catch(()=>({error:'Le service est momentanément indisponible. Réessayez dans un instant.'}))).then(j=>{
  if(j.error)return fail(j.error);
