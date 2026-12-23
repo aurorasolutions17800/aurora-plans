@@ -10,7 +10,7 @@ h1{font-size:20px;margin:0 0 6px}p{font-size:14px;line-height:1.5;color:#3d4a5f}
 label{display:block;font-size:13px;margin:12px 0 4px;color:#5b6577}input{width:100%;box-sizing:border-box;padding:11px;border:1px solid #cfd6e0;border-radius:8px;font-size:16px}
 button{width:100%;padding:12px;border-radius:8px;border:0;font-size:15px;margin-top:14px;cursor:pointer}
 .go{background:#16233a;color:#fff}.no{background:#fff;color:#16233a;border:1px solid #cfd6e0}
-.err{color:#b42318;font-size:14px;min-height:18px;margin-top:10px}.host{font-weight:600}
+.code{font-size:24px;letter-spacing:.35em;text-align:center;font-weight:700}.lien{background:none;color:#16233a;text-decoration:underline;margin-top:4px;min-height:44px}.err{color:#b42318;font-size:14px;min-height:18px;margin-top:10px}.host{font-weight:600}
 </style></head><body>
 <div class="box">
  <h1>Autoriser Claude</h1>
@@ -22,7 +22,15 @@ button{width:100%;padding:12px;border-radius:8px;border:0;font-size:15px;margin-
   <button class="go" id="ok" type="submit">Se connecter et autoriser</button>
   <button class="no" id="no" type="button">Refuser</button>
  </form>
- <div class="err" id="warn"></div><div class="err" id="err"></div>
+ <!-- v94 : code reçu par mail avant d'autoriser Claude -->
+ <form id="c" onsubmit="return false" hidden>
+  <p id="cs"></p>
+  <label for="k">Code à 6 chiffres</label><input id="k" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="cs" required>
+  <button class="go" id="cok" type="submit">Continuer</button>
+  <button class="lien" id="cr" type="button">Renvoyer le code</button>
+  <button class="no" id="cno" type="button">Refuser</button>
+ </form>
+ <div class="err" id="warn"></div><div class="err" id="err" role="status"></div>
 </div>
 <script>
 (()=>{
@@ -41,18 +49,34 @@ button{width:100%;padding:12px;border-radius:8px;border:0;font-size:15px;margin-
   $('host').textContent=j.label||j.host;
   if(j.local)$('warn').textContent='Attention : le retour se fait vers un programme de cet ordinateur. N’accepte que si tu viens de lancer Claude Code toi-même.';
   else if(j.host!=='claude.ai')$('warn').textContent='Attention : ce n’est pas Claude. N’accepte pas si tu ne sais pas d’où vient ce lien.';
+  else $('warn').textContent='N’accepte que si tu viens de connecter Aurora Plans toi-même dans Claude. Pour couper l’accès plus tard : Paramètres, « Déconnecter tous mes autres appareils ».';
   lock(false)}).catch(()=>err('Réseau indisponible, réessaie.'));
  const go=async b=>{const {j}=await post('complete',b);
   if(j.redirect&&/^(https:\/\/claude\.ai\/api\/mcp\/auth_callback|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/callback)\?/.test(j.redirect)){if(j.error)err(j.error);setTimeout(()=>location.replace(j.redirect),j.error?1500:0);return}
   err(j.error||'Connexion impossible, réessaie.')};
+ $('cno').onclick=()=>$('no').click();
  $('no').onclick=()=>{lock(true);go({deny:true}).catch(()=>err('Réseau indisponible.'))};
+ // Code par mail : la connexion doit être confirmée avant d'autoriser Claude (rien n'est demandé si le réglage est coupé).
+ const api=async(p,b,t)=>{const x=await fetch(SB+p,{method:'POST',headers:{apikey:KEY,authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify(b)});return x.json()};
+ const DIT={trop:'Trop de codes demandés. Réessaie dans une heure.',essais:'Trop d’essais. Demande un nouveau code.',expire:'Ce code ne marche plus. Demande un nouveau code.',aucun:'Demande un nouveau code.',panne:'Le mail n’est pas parti. Réessaie dans un instant.'};
+ const code94=t=>new Promise((ok,no)=>{
+  const dit=r=>{const e=r&&r.etat;if(e==='ok'||e==='inutile')return ok();if(e==='session'||e==='refuse')return no(new Error('Session expirée : recommence depuis Claude.'));
+   err(e==='envoye'||e==='deja'?'':e==='attends'?'Attends '+r.secondes+' s avant d’en redemander un.':e==='faux'?'Ce n’est pas le bon code. Il te reste '+r.reste+' essai'+(r.reste>1?'s':'')+'.':DIT[e]||'Réseau indisponible, réessaie.')};
+  const app=b=>api('/functions/v1/login-code',Object.assign({pour:'claude'},b),t).catch(()=>({etat:'reseau'}));
+  $('f').hidden=true;$('c').hidden=false;$('k').focus();
+  $('c').onsubmit=async ev=>{ev.preventDefault();const c=$('k').value.replace(/\D/g,'');if(c.length!==6&&c.length!==12){err('Le code a 6 chiffres.');return}err('…');dit(await app({action:'verifier',code:c}))};
+  $('cr').onclick=async()=>{err('…');const r=await app({action:'envoyer',renvoi:true});dit(r);if(r.etat==='envoye')err('Nouveau code envoyé. L’ancien ne marche plus.')};
+  app({action:'envoyer'}).then(dit)});
  $('f').addEventListener('submit',async ev=>{ev.preventDefault();err('');lock(true);let tok='';
   try{const a=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({email:$('e').value.trim(),password:$('p').value})});
    const j=await a.json().catch(()=>({}));$('p').value='';
    if(!a.ok||!j.access_token){err('E-mail ou mot de passe incorrect.');lock(false);return}
-   tok=j.access_token;await go({access_token:tok});
+   tok=j.access_token;
+   const et=await api('/rest/v1/rpc/connexion94',{},tok).catch(()=>null);
+   if(et&&et.connu&&!et.valide&&et.mode&&et.mode!=='arret'){$('cs').textContent=et.thomas?'Entre le code envoyé à '+$('e').value.trim()+'.':'Demande le code à Thomas. Il vient de le recevoir par mail.';try{await code94(tok)}catch(x){err(x.message);return}err('');$('cok').disabled=$('cr').disabled=$('cno').disabled=true}
+   await go({access_token:tok});
   }catch(e){err('Réseau indisponible, réessaie.');lock(false)}
-  finally{if(tok){try{fetch(SB+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:KEY,authorization:'Bearer '+tok},keepalive:true})}catch(e){}}}
+  finally{if(tok){await fetch(SB+'/rest/v1/rpc/quitter94',{method:'POST',headers:{apikey:KEY,authorization:'Bearer '+tok,'content-type':'application/json'},body:'{}',keepalive:true}).catch(()=>{});try{fetch(SB+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:KEY,authorization:'Bearer '+tok},keepalive:true})}catch(e){}}}
  });
 })();
 </script>
